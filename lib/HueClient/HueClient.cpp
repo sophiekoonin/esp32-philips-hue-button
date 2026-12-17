@@ -38,18 +38,19 @@ String HueClient::request(const char *httpMethod, const char *endpoint, const ch
 
   if (httpCode > 0)
   {
-    if (httpCode == HTTP_CODE_OK)
-    {
-      String payload = _http.getString();
-      USE_SERIAL.print(payload);
-      return payload;
+    String result = "";
+    if (httpCode == HTTP_CODE_OK) {
+      result = _http.getString();
+    } else {
+      USE_SERIAL.printf("[HTTP] %s failed: %d\n", httpMethod, httpCode);
     }
+    _http.end();
+    return result;
   }
   else
   {
-    USE_SERIAL.printf("[HTTP] PUT... failed, error: %s\n", _http.errorToString(httpCode).c_str());
+    USE_SERIAL.printf("[HTTP] %s failed, error: %s\n", httpMethod, _http.errorToString(httpCode).c_str());
+    _http.end();
     return "";
   }
-
-  _http.end();
 }

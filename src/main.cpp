@@ -44,6 +44,11 @@ void setup()
     USE_SERIAL.printf("[SETUP] WAIT %d...\n", t);
     USE_SERIAL.flush();
   }
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+  WiFi.onEvent([](WiFiEvent_t e, WiFiEventInfo_t info) {
+    USE_SERIAL.printf("WiFi disconnected, reason %d\n", info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   wifiMulti.addAP(WIFI_SSID, WIFI_PASSWORD);
   int attempts = 0;
   while (wifiMulti.run() != WL_CONNECTED && attempts < 5)
@@ -64,6 +69,12 @@ void setup()
 
 void loop()
 {
+  static unsigned long lastWifiCheck = 0;
+  if (WiFi.status() != WL_CONNECTED && millis() - lastWifiCheck > 5000) {
+    lastWifiCheck = millis();
+    USE_SERIAL.println("WiFi down, reconnecting");
+    WiFi.reconnect();
+  }
 
   button.update();
   if (button.isClick())
